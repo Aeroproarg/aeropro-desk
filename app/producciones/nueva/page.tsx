@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import { createClient } from "@/utils/supabase/client";
+import { ClientJobSelector } from "@/app/quick-create";
 
 const supabase = createClient();
 
@@ -115,6 +116,14 @@ export default function NewProductionPage() {
     setNotes,
   ] = useState("");
 
+  // Cliente y trabajos vinculados (?trabajo=<id> lo deja preseleccionado).
+  const [jobIds, setJobIds] = useState<string[]>([]);
+  const [presetJobId, setPresetJobId] = useState<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    setPresetJobId(new URLSearchParams(window.location.search).get("trabajo"));
+  }, []);
+
   /*
    * =====================================
    * CARGAR USUARIOS
@@ -196,6 +205,14 @@ export default function NewProductionPage() {
     if (!responsibleUserId) {
       setErrorMessage(
         "Elegí un responsable."
+      );
+
+      return;
+    }
+
+    if (jobIds.length === 0) {
+      setErrorMessage(
+        "Elegí el cliente y al menos un trabajo (o crealo ahí mismo)."
       );
 
       return;
@@ -295,6 +312,18 @@ export default function NewProductionPage() {
         );
       }
 
+      const { error: linkError } = await supabase
+        .from("production_jobs")
+        .insert(jobIds.map((jobId) => ({ production_id: data.id, job_id: jobId })));
+
+      if (linkError) {
+        // La producción ya existe: se avisa y se va a su ficha para vincular el trabajo desde ahí.
+        console.error("Error linking jobs:", linkError);
+        router.push(`/producciones/${data.id}/trabajos`);
+        router.refresh();
+        return;
+      }
+
       router.push(
         `/producciones/${data.id}`
       );
@@ -367,6 +396,29 @@ export default function NewProductionPage() {
         ===================================== */}
 
         <div className="space-y-6">
+
+          {/* =====================================
+              CLIENTE Y TRABAJOS
+          ===================================== */}
+
+          <section className="rounded-xl border border-white/10 bg-[#0B0F12]">
+
+            <div className="border-b border-white/10 px-6 py-5">
+              <h2 className="text-sm font-semibold">
+                Cliente y trabajos
+              </h2>
+              <p className="mt-1 text-xs text-zinc-600">
+                Para quién es y qué trabajos se graban en esta jornada. Si no existen, crealos acá.
+              </p>
+            </div>
+
+            <div className="p-6">
+              {presetJobId !== undefined && (
+                <ClientJobSelector jobIds={jobIds} onChange={setJobIds} presetJobId={presetJobId} />
+              )}
+            </div>
+
+          </section>
 
           {/* =====================================
               INFORMACIÓN GENERAL

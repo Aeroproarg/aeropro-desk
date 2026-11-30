@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { createClient } from "@/utils/supabase/client";
+import { AddButton, ProjectCreator } from "@/app/quick-create";
 
 const supabase = createClient();
 
@@ -82,6 +83,7 @@ export default function NewJobPage() {
 
   const [name, setName] = useState("");
   const [projectId, setProjectId] = useState("");
+  const [addingProject, setAddingProject] = useState(false);
   const [categoryId, setCategoryId] = useState("");
   const [responsibleUserId, setResponsibleUserId] = useState("");
   const [status, setStatus] = useState("PENDING_PLANNING");
@@ -378,14 +380,20 @@ export default function NewJobPage() {
                 </p>
               )}
 
-              {projects.length === 0 && (
-                <p className="mt-2 text-xs text-amber-300">
-                  No hay proyectos. Primero{" "}
-                  <Link href="/proyectos/nuevo" className="underline">
-                    creá un proyecto
-                  </Link>
-                  .
-                </p>
+              {addingProject ? (
+                <ProjectCreator
+                  onCancel={() => setAddingProject(false)}
+                  onCreated={(project) => {
+                    setProjects((list) => [
+                      ...list,
+                      { id: project.id, name: project.name, client_id: project.client_id, clients: { name: project.clientName } } as Project,
+                    ]);
+                    setProjectId(project.id);
+                    setAddingProject(false);
+                  }}
+                />
+              ) : (
+                <AddButton label="Nuevo proyecto (o cliente)" onClick={() => setAddingProject(true)} />
               )}
             </Field>
 

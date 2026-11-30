@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 
 import { createClient } from "@/utils/supabase/server";
+import { loadEditorOptions } from "@/utils/editors";
+import PieceEditorPicker from "@/app/piece-editor-picker";
 
 type PageProps = {
   params: Promise<{
@@ -307,7 +309,9 @@ export default async function DeliverableDetailPage({
     relationValue(
       piece.editor,
       "full_name"
-    ) ?? "Sin editor";
+    ) ?? null;
+
+  const editorOptions = await loadEditorOptions(supabase);
 
   const groupName =
     relationValue(
@@ -417,10 +421,20 @@ export default async function DeliverableDetailPage({
             value={responsibleName}
           />
 
-          <InfoCard
-            label="Editor"
-            value={editorName}
-          />
+          <div className="rounded-xl border border-white/10 bg-[#0B0F12] p-5">
+            <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.08em] text-zinc-700">
+              Editor
+            </p>
+            <PieceEditorPicker
+              pieceId={piece.id}
+              status={piece.status}
+              editorId={piece.editor_user_id}
+              editorName={editorName}
+              targetFirstCutAt={piece.target_first_cut_at}
+              editors={editorOptions}
+              compact
+            />
+          </div>
 
           <InfoCard
             label="Deadline"

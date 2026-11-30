@@ -97,7 +97,11 @@ export async function upsertCalendarEvent(event: CalendarEvent) {
     extendedProperties: { private: { aeroproKind: event.kind, aeroproId: event.platformId } },
   };
   let response = await call("PATCH", `/events/${id}`, body);
-  if (response.status === 404) response = await call("POST", "/events", { ...body, id });
+  if (response.status === 404) {
+    response = await call("POST", "/events", { ...body, id });
+    // Otra sincronización lo creó al mismo tiempo: se actualiza el que ya existe.
+    if (response.status === 409) response = await call("PATCH", `/events/${id}`, body);
+  }
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
     throw new Error(`Google Calendar respondió ${response.status}: ${detail.slice(0, 200)}`);

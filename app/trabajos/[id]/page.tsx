@@ -2,6 +2,8 @@ import { displayTimeZone } from "@/utils/dates";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
+import { loadEditorOptions } from "@/utils/editors";
+import PieceEditorPicker from "@/app/piece-editor-picker";
 import ActivityLink from "@/app/activity-link";
 
 import {
@@ -185,6 +187,10 @@ export default async function JobDetailPage({
 
         profiles:responsible_user_id (
           full_name
+        ),
+
+        editor:editor_user_id (
+          full_name
         )
       `)
       .eq("job_id", id)
@@ -229,6 +235,8 @@ export default async function JobDetailPage({
    * RELACIONES DEL TRABAJO
    * =====================================
    */
+
+  const editorOptions = await loadEditorOptions(supabase);
 
   const projectName = relationValue(
     job.projects,
@@ -769,7 +777,7 @@ export default async function JobDetailPage({
                                   key={
                                     piece.id
                                   }
-                                  className="grid gap-4 px-5 py-4 transition hover:bg-white/[0.02] lg:grid-cols-[1.3fr_0.9fr_0.9fr_0.9fr]"
+                                  className="grid gap-4 px-5 py-4 transition hover:bg-white/[0.02] lg:grid-cols-[1.3fr_0.9fr_0.9fr_1.1fr_0.9fr]"
                                 >
 
                                   {/* NOMBRE */}
@@ -832,6 +840,26 @@ export default async function JobDetailPage({
 
                                   </div>
 
+                                  {/* EDITOR */}
+
+                                  <div>
+
+                                    <p className="mb-1 text-[11px] uppercase tracking-[0.08em] text-zinc-700">
+                                      Editor
+                                    </p>
+
+                                    <PieceEditorPicker
+                                      pieceId={piece.id}
+                                      status={piece.status}
+                                      editorId={piece.editor_user_id}
+                                      editorName={relationValue(piece.editor, "full_name")}
+                                      targetFirstCutAt={piece.target_first_cut_at}
+                                      editors={editorOptions}
+                                      compact
+                                    />
+
+                                  </div>
+
                                   {/* DEADLINE */}
 
                                   <div>
@@ -856,7 +884,7 @@ export default async function JobDetailPage({
                                     pieceProperties.duration ||
                                     pieceProperties.resolution) && (
 
-                                    <div className="lg:col-span-4">
+                                    <div className="lg:col-span-5">
 
                                       <div className="flex flex-wrap gap-2">
 
@@ -920,6 +948,7 @@ export default async function JobDetailPage({
             }
             title="Producciones"
             description="Jornadas de producción vinculadas a este Trabajo."
+            action={{ href: `/producciones/nueva?trabajo=${job.id}`, label: "Nueva producción" }}
           />
 
           {productions.length ===
@@ -1213,10 +1242,12 @@ function SectionHeader({
   icon,
   title,
   description,
+  action,
 }: {
   icon: React.ReactNode;
   title: string;
   description: string;
+  action?: { href: string; label: string };
 }) {
   return (
     <div className="flex items-center gap-3 border-b border-white/10 px-6 py-5">
@@ -1236,6 +1267,15 @@ function SectionHeader({
         </p>
 
       </div>
+
+      {action && (
+        <Link
+          href={action.href}
+          className="ml-auto shrink-0 rounded-lg border border-white/10 px-3 py-1.5 text-xs text-zinc-300 transition hover:bg-white/5 hover:text-white"
+        >
+          + {action.label}
+        </Link>
+      )}
 
     </div>
   );

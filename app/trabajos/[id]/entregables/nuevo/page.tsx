@@ -13,6 +13,9 @@ import {
 } from "lucide-react";
 
 import { createClient } from "@/utils/supabase/client";
+import { loadEditorOptions, type EditorOption } from "@/utils/editors";
+import { EditorSelectOptions } from "@/app/piece-editor-picker";
+import { fromLocalInput } from "@/app/calendario/calendar-utils";
 
 const supabase = createClient();
 
@@ -51,6 +54,10 @@ export default function NewDeliverableGroupPage() {
   const [resolution, setResolution] = useState("");
 
   const [deadline, setDeadline] = useState("");
+
+  const [editors, setEditors] = useState<EditorOption[]>([]);
+  const [editorId, setEditorId] = useState("");
+  const [firstCut, setFirstCut] = useState("");
 
   const [notes, setNotes] = useState("");
 
@@ -137,6 +144,9 @@ export default function NewDeliverableGroupPage() {
           (typesResult.data ??
             []) as DeliverableType[]
         );
+
+        // Lista de editores (si falla, el formulario sigue funcionando sin asignar editor).
+        setEditors(await loadEditorOptions(supabase).catch(() => []));
       } catch (error) {
         console.error(
           "Error loading deliverable form:",
@@ -192,6 +202,14 @@ export default function NewDeliverableGroupPage() {
     ) {
       setErrorMessage(
         "La cantidad debe estar entre 1 y 100."
+      );
+
+      return;
+    }
+
+    if (editorId && !firstCut) {
+      setErrorMessage(
+        "Si asignás un editor, poné la fecha objetivo del primer corte."
       );
 
       return;
@@ -328,10 +346,12 @@ export default function NewDeliverableGroupPage() {
               job.responsible_user_id,
 
             editor_user_id:
-              null,
+              editorId || null,
 
             target_first_cut_at:
-              null,
+              editorId && firstCut
+                ? fromLocalInput(firstCut)
+                : null,
 
             actual_first_cut_at:
               null,
@@ -797,6 +817,37 @@ export default function NewDeliverableGroupPage() {
               </p>
 
             </Field>
+
+            {/* EDITOR */}
+
+            <div className="grid gap-6 md:grid-cols-2">
+
+              <Field label="Editor (opcional)">
+                <select
+                  value={editorId}
+                  onChange={(e) => setEditorId(e.target.value)}
+                  className={inputClass}
+                >
+                  <option value="">Sin editor por ahora</option>
+                  <EditorSelectOptions editors={editors} />
+                </select>
+                <p className="mt-2 text-xs leading-5 text-zinc-600">
+                  Se asigna a todas las piezas del grupo. Se puede cambiar después en cada pieza.
+                </p>
+              </Field>
+
+              {editorId && (
+                <Field label="Primer corte objetivo" required>
+                  <input
+                    type="datetime-local"
+                    value={firstCut}
+                    onChange={(e) => setFirstCut(e.target.value)}
+                    className={inputClass}
+                  />
+                </Field>
+              )}
+
+            </div>
 
             {/* OBSERVACIONES */}
 

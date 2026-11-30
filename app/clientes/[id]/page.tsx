@@ -270,7 +270,7 @@ const responsible = Array.isArray(client.profiles)
             icon={<FolderKanban size={18} />}
             rows={projectRows}
             emptyText="Este cliente todavía no tiene proyectos."
-            action={{ href: "/proyectos/nuevo", label: "Nuevo proyecto" }}
+            action={{ href: `/proyectos/nuevo?cliente=${id}`, label: "Nuevo proyecto" }}
           />
 
           <RelatedSection

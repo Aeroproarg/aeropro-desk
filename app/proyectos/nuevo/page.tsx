@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { createClient } from "@/utils/supabase/client";
+import { AddButton, QuickCreateClient } from "@/app/quick-create";
 
 type Client = {
   id: string;
@@ -40,6 +41,7 @@ export default function NewProjectPage() {
 
   const [name, setName] = useState("");
   const [clientId, setClientId] = useState("");
+  const [addingClient, setAddingClient] = useState(false);
   const [responsibleUserId, setResponsibleUserId] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [status, setStatus] = useState("ACTIVE");
@@ -94,6 +96,17 @@ export default function NewProjectPage() {
       }
 
       setClients(clientData ?? []);
+
+      // Desde la ficha de un cliente: /proyectos/nuevo?cliente=<id>
+      const presetClient = (clientData ?? []).find(
+        (client) => client.id === new URLSearchParams(window.location.search).get("cliente")
+      );
+      if (presetClient) {
+        setClientId(presetClient.id);
+        if (presetClient.main_responsible_user_id) setResponsibleUserId(presetClient.main_responsible_user_id);
+        if (presetClient.drive_url) setDriveUrl(presetClient.drive_url);
+      }
+
       setProfiles(profileData ?? []);
       setCategories(categoryData ?? []);
       setLoading(false);
@@ -288,6 +301,26 @@ export default function NewProjectPage() {
                     </option>
                   ))}
                 </select>
+
+                {addingClient ? (
+                  <QuickCreateClient
+                    onCancel={() => setAddingClient(false)}
+                    onCreated={async (client) => {
+                      const {
+                        data: { user },
+                      } = await supabase.auth.getUser();
+                      setClients((list) =>
+                        [...list, { id: client.id, name: client.name, main_responsible_user_id: user?.id ?? null, drive_url: null }]
+                          .sort((a, b) => a.name.localeCompare(b.name, "es"))
+                      );
+                      setClientId(client.id);
+                      if (user) setResponsibleUserId(user.id);
+                      setAddingClient(false);
+                    }}
+                  />
+                ) : (
+                  <AddButton label="Nuevo cliente" onClick={() => setAddingClient(true)} />
+                )}
               </div>
 
               <div>
