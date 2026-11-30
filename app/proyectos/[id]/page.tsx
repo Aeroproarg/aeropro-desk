@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { RelatedSection } from "@/app/related-records";
+import DeleteRecord from "@/app/delete-record";
 import { jobRows, loadJobRelations, requestRows } from "@/utils/related";
 
 import {
@@ -146,6 +147,8 @@ export default async function ProjectDetailPage({
             </div>
           </div>
 
+          <div className="flex flex-wrap gap-3">
+          <DeleteRecord kind="project" id={project.id} name={project.name} status={project.status} redirectTo="/proyectos" />
           <Link
             href={`/proyectos/${project.id}/editar`}
             className="flex h-10 items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-4 text-sm font-medium text-zinc-300 transition hover:border-white/20 hover:bg-white/[0.06] hover:text-white"
@@ -153,6 +156,7 @@ export default async function ProjectDetailPage({
             <Pencil size={16} />
             Editar proyecto
           </Link>
+          </div>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[1.35fr_0.65fr]">

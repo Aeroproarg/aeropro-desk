@@ -27,6 +27,7 @@ import {
   Video,
 } from "lucide-react";
 
+import DeleteRecord from "@/app/delete-record";
 import { createClient } from "@/utils/supabase/server";
 
 type PageProps = {
@@ -385,6 +386,8 @@ export default async function ProductionDetailPage({
             </div>
 
             <ActivityLink kind="produccion" id={production.id} />
+
+            <DeleteRecord kind="production" id={production.id} name={production.name} status={production.status} redirectTo="/producciones" />
 
             <Link
               href={`/producciones/${production.id}/editar`}

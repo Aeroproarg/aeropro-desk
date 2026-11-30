@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { RelatedSection } from "@/app/related-records";
 import { jobRows, loadJobRelations, requestRows } from "@/utils/related";
+import DeleteRecord from "@/app/delete-record";
 import { CLOSED_STATUSES, statusLabel } from "@/utils/status-labels";
 
 import {
@@ -143,6 +144,8 @@ const responsible = Array.isArray(client.profiles)
             </div>
           </div>
 
+          <div className="flex flex-wrap gap-3">
+          <DeleteRecord kind="client" id={client.id} name={client.name} status={client.status} redirectTo="/clientes" />
           <Link
             href={`/clientes/${client.id}/editar`}
             className="flex h-10 items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-4 text-sm font-medium text-zinc-300 transition hover:border-white/20 hover:bg-white/[0.06] hover:text-white"
@@ -150,6 +153,7 @@ const responsible = Array.isArray(client.profiles)
             <Pencil size={16} />
             Editar cliente
           </Link>
+          </div>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[1.35fr_0.65fr]">

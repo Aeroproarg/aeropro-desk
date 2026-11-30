@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { createClient } from "@/utils/supabase/client";
+import DeleteRecord from "@/app/delete-record";
 
 const supabase = createClient();
 
@@ -600,9 +601,7 @@ export default function EditDeliverablePage() {
           </div>
 
           <div className="flex items-center justify-between border-t border-white/10 bg-[#080A0C] px-6 py-4">
-            <p className="text-xs text-zinc-700">
-              * Campos obligatorios
-            </p>
+            <DeleteRecord kind="piece" id={pieceId} name={name} status={status} redirectTo={`/trabajos/${jobId}`} />
 
             <div className="flex gap-3">
               <Link

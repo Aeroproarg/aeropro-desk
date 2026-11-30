@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 import { createClient } from "@/utils/supabase/client";
+import DeleteRecord from "@/app/delete-record";
 
 const supabase = createClient();
 
@@ -829,6 +830,10 @@ export default function EditProductionPage() {
           ===================================== */}
 
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+
+            <div className="sm:mr-auto">
+              <DeleteRecord kind="production" id={productionId} name={name} status={status} redirectTo="/producciones" />
+            </div>
 
             <Link
               href={`/producciones/${productionId}`}

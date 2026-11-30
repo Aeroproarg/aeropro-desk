@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { loadEditorOptions } from "@/utils/editors";
 import PieceEditorPicker from "@/app/piece-editor-picker";
+import DeleteRecord from "@/app/delete-record";
 import ActivityLink from "@/app/activity-link";
 
 import {
@@ -361,6 +362,8 @@ export default async function JobDetailPage({
 
           <div className="flex flex-wrap gap-3">
             <ActivityLink kind="trabajo" id={job.id} />
+
+            <DeleteRecord kind="job" id={job.id} name={job.name} status={job.status} redirectTo="/trabajos" />
 
             <Link
               href={`/trabajos/${job.id}/editar`}

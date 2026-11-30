@@ -1,6 +1,7 @@
 import { displayTimeZone } from "@/utils/dates";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import DeleteRecord from "@/app/delete-record";
 import { createClient } from "@/utils/supabase/server";
 
 import {
@@ -174,6 +175,8 @@ export default async function RequestDetailPage({
                 Generar Trabajos
               </Link>
             )}
+
+            <DeleteRecord kind="request" id={request.id} name={request.title} status={request.status} redirectTo="/solicitudes" />
 
             <Link
               href={`/solicitudes/${request.id}/editar`}

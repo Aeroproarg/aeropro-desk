@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { createClient } from "@/utils/supabase/server";
+import DeleteRecord from "@/app/delete-record";
 import { loadEditorOptions } from "@/utils/editors";
 import PieceEditorPicker from "@/app/piece-editor-picker";
 
@@ -388,6 +389,8 @@ export default async function DeliverableDetailPage({
 
             </div>
 
+            <div className="flex flex-wrap gap-3">
+            <DeleteRecord kind="piece" id={piece.id} name={piece.name} status={piece.status} redirectTo={`/trabajos/${jobId}`} />
             <Link
               href={`/trabajos/${jobId}/entregables/${pieceId}/editar`}
               className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-white/10 bg-[#0B0F12] px-4 text-sm text-zinc-300 transition hover:bg-white/5 hover:text-white"
@@ -395,6 +398,7 @@ export default async function DeliverableDetailPage({
               <Pencil size={15} />
               Editar pieza
             </Link>
+            </div>
 
           </div>
 
