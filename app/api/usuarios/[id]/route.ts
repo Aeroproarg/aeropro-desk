@@ -35,6 +35,12 @@ async function requireManager() {
   return { supabase, user };
 }
 
+const NO_ACCESS_DOMAIN = "@sin-acceso.aeropro.com.ar";
+
+function hasPlatformAccess(user: { app_metadata?: Record<string, unknown> }) {
+  return user.app_metadata?.platform_access !== false;
+}
+
 function isBanned(bannedUntil: string | null | undefined) {
   return Boolean(bannedUntil && new Date(bannedUntil).getTime() > Date.now());
 }
@@ -49,7 +55,7 @@ export async function GET(_request: Request, { params }: Context) {
     admin.auth.admin.getUserById(id),
     ctx.supabase
       .from("profiles")
-      .select("id,full_name,status,usual_specialty,availability,user_roles ( roles ( name ) )")
+      .select("id,full_name,status,usual_specialty,availability,extra_can_manage,extra_can_delete,user_roles ( roles ( name ) )")
       .eq("id", id)
       .maybeSingle(),
   ]);
@@ -65,7 +71,10 @@ export async function GET(_request: Request, { params }: Context) {
   return NextResponse.json({
     id: profile.id,
     fullName: profile.full_name,
-    email: authData.user.email ?? "",
+    email: (authData.user.email ?? "").endsWith(NO_ACCESS_DOMAIN) ? "" : authData.user.email ?? "",
+    canLogin: hasPlatformAccess(authData.user),
+    extraCanManage: profile.extra_can_manage === true,
+    extraCanDelete: profile.extra_can_delete === true,
     status: profile.status,
     usualSpecialty: profile.usual_specialty ?? "",
     availability: profile.availability,
@@ -84,23 +93,32 @@ export async function PATCH(request: Request, { params }: Context) {
   const body = await request.json().catch(() => null);
   if (!body) return NextResponse.json({ error: "Datos inválidos." }, { status: 400 });
 
-  const { fullName, email, password, usualSpecialty, availability, roles, status } = body as {
+  const { fullName, email, password, usualSpecialty, availability, roles, status, canLogin, extraCanManage, extraCanDelete } = body as {
     fullName?: string; email?: string; password?: string; usualSpecialty?: string;
-    availability?: string; roles?: string[]; status?: string;
+    availability?: string; roles?: string[]; status?: string; canLogin?: boolean;
+    extraCanManage?: boolean; extraCanDelete?: boolean;
   };
-
-  const newEmail = (email ?? "").trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
-    return NextResponse.json({ error: "Ingresá un mail válido." }, { status: 400 });
-  }
-  if (password && password.length < 8) {
-    return NextResponse.json({ error: "La contraseña nueva debe tener al menos 8 caracteres." }, { status: 400 });
-  }
 
   const admin = createAdminClient();
   const { data: current, error: currentError } = await admin.auth.admin.getUserById(id);
   if (currentError || !current?.user) {
     return NextResponse.json({ error: "No se encontró el usuario." }, { status: 404 });
+  }
+
+  const hadAccess = hasPlatformAccess(current.user);
+  const withAccess = canLogin === undefined ? hadAccess : canLogin;
+  const currentEmail = (current.user.email ?? "").toLowerCase();
+  // Sin acceso y sin mail: se conserva el mail interno.
+  const newEmail = !withAccess && !(email ?? "").trim() ? currentEmail : (email ?? "").trim().toLowerCase();
+
+  if (withAccess && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail) || newEmail.endsWith(NO_ACCESS_DOMAIN))) {
+    return NextResponse.json({ error: "Para que pueda entrar, ingresá su mail real." }, { status: 400 });
+  }
+  if (withAccess && !hadAccess && !password) {
+    return NextResponse.json({ error: "Para habilitarle el acceso, poné una contraseña inicial." }, { status: 400 });
+  }
+  if (password && password.length < 8) {
+    return NextResponse.json({ error: "La contraseña nueva debe tener al menos 8 caracteres." }, { status: 400 });
   }
 
   // 1. Perfil y roles. La base valida permisos, roles y que nadie se dé de baja a sí mismo.
@@ -116,10 +134,29 @@ export async function PATCH(request: Request, { params }: Context) {
     return NextResponse.json({ error: saveError.message || "No se pudo guardar el usuario." }, { status: 400 });
   }
 
+  // 1b. Permisos extra por persona (crear/editar y eliminar), sin cambiarle el rol.
+  if (extraCanManage !== undefined || extraCanDelete !== undefined) {
+    const { error: permError } = await ctx.supabase.rpc("admin_set_user_permissions", {
+      p_user_id: id,
+      p_can_manage: extraCanManage === true,
+      p_can_delete: extraCanDelete === true,
+    });
+    if (permError) {
+      return NextResponse.json({ error: "Se guardó el usuario, pero no los permisos extra. ¿Está aplicada la actualización de permisos en la base?" }, { status: 400 });
+    }
+  }
+
   // 2. Cuenta de acceso: mail, contraseña y bloqueo.
-  const authUpdate: { email?: string; email_confirm?: boolean; password?: string; ban_duration?: string } = {};
+  const authUpdate: {
+    email?: string; email_confirm?: boolean; password?: string; ban_duration?: string;
+    app_metadata?: Record<string, unknown>;
+  } = {};
   const changes: string[] = [];
-  if (newEmail !== (current.user.email ?? "").toLowerCase()) {
+  if (withAccess !== hadAccess) {
+    authUpdate.app_metadata = { ...(current.user.app_metadata ?? {}), platform_access: withAccess };
+    changes.push(withAccess ? "le habilitó el acceso a la plataforma" : "le quitó el acceso a la plataforma (sigue disponible para asignarle piezas)");
+  }
+  if (newEmail !== currentEmail) {
     authUpdate.email = newEmail;
     authUpdate.email_confirm = true;
     changes.push(`cambió el mail de acceso a ${newEmail}`);
@@ -129,13 +166,14 @@ export async function PATCH(request: Request, { params }: Context) {
     changes.push("asignó una contraseña nueva");
   }
   const blocked = isBanned((current.user as { banned_until?: string }).banned_until);
-  if (status === "INACTIVE" && !blocked) {
+  const shouldBlock = status === "INACTIVE" || !withAccess;
+  if (shouldBlock && !blocked) {
     authUpdate.ban_duration = BAN_FOREVER;
-    changes.push("dio de baja y bloqueó el acceso");
+    if (status === "INACTIVE") changes.push("dio de baja y bloqueó el acceso");
   }
-  if (status === "ACTIVE" && blocked) {
+  if (!shouldBlock && blocked) {
     authUpdate.ban_duration = "none";
-    changes.push("reactivó el acceso");
+    if (hadAccess) changes.push("reactivó el acceso");
   }
 
   if (Object.keys(authUpdate).length > 0) {

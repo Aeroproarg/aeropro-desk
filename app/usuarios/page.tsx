@@ -5,6 +5,7 @@ import Avatar from "@/app/avatar";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
+import { createAdminClient } from "@/utils/supabase/admin";
 
 import {
   ArrowLeft,
@@ -46,6 +47,16 @@ export default async function UsersPage({
       )
     `)
     .order("full_name", { ascending: true });
+
+  // Quiénes no pueden entrar (freelance/externos). Solo lo ve quien gestiona usuarios.
+  const noAccess = new Set<string>();
+  const { data: canManage } = await supabase.rpc("can_manage_users");
+  if (canManage === true) {
+    const { data: authList } = await createAdminClient().auth.admin.listUsers({ perPage: 1000 });
+    for (const authUser of authList?.users ?? []) {
+      if (authUser.app_metadata?.platform_access === false) noAccess.add(authUser.id);
+    }
+  }
 
   const visibleProfiles = (profiles ?? []).filter((item) =>
     matchesSearch(query, [item.full_name, item.display_username, item.usual_specialty, item.user_roles])
@@ -227,7 +238,7 @@ export default async function UsersPage({
                               : "border-zinc-800 bg-zinc-900 text-zinc-500"
                           }`}
                         >
-                          {active ? "Activo" : "Dado de baja"}
+                          {active ? (noAccess.has(profile.id) ? "Activo · sin acceso" : "Activo") : "Dado de baja"}
                         </span>
                       </div>
 

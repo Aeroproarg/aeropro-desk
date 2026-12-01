@@ -26,6 +26,9 @@ type UserData = {
   availability: string;
   roles: string[];
   accessBlocked: boolean;
+  canLogin: boolean;
+  extraCanManage: boolean;
+  extraCanDelete: boolean;
   lastSignInAt: string | null;
   isSelf: boolean;
 };
@@ -50,6 +53,9 @@ export default function EditUserPage() {
   const [roles, setRoles] = useState<string[]>([]);
   const [status, setStatus] = useState("ACTIVE");
   const [password, setPassword] = useState("");
+  const [canLogin, setCanLogin] = useState(true);
+  const [extraCanManage, setExtraCanManage] = useState(false);
+  const [extraCanDelete, setExtraCanDelete] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -72,6 +78,9 @@ export default function EditUserPage() {
         setAvailability(data.availability || "AVAILABLE");
         setRoles(data.roles);
         setStatus(data.status === "INACTIVE" ? "INACTIVE" : "ACTIVE");
+        setCanLogin(data.canLogin !== false);
+        setExtraCanManage(data.extraCanManage === true);
+        setExtraCanDelete(data.extraCanDelete === true);
       } catch {
         if (!cancelled) setLoadError("No se pudo conectar con el servidor.");
       }
@@ -90,7 +99,10 @@ export default function EditUserPage() {
     setErrorMessage("");
 
     if (!fullName.trim()) return setErrorMessage("Ingresá el nombre.");
-    if (!email.trim()) return setErrorMessage("Ingresá el mail.");
+    if (canLogin && !email.trim()) return setErrorMessage("Ingresá el mail.");
+    if (canLogin && !user.canLogin && password.length < 8) {
+      return setErrorMessage("Para habilitarle el acceso, poné una contraseña inicial de al menos 8 caracteres.");
+    }
     if (password && password.length < 8) return setErrorMessage("La contraseña nueva debe tener al menos 8 caracteres.");
     if (roles.length === 0) return setErrorMessage("Seleccioná al menos un rol.");
     if (status === "INACTIVE" && user.status !== "INACTIVE"
@@ -103,7 +115,7 @@ export default function EditUserPage() {
       const response = await fetch(`/api/usuarios/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fullName, email, password: password || undefined, usualSpecialty, availability, roles, status }),
+        body: JSON.stringify({ fullName, email, password: password || undefined, usualSpecialty, availability, roles, status, canLogin, extraCanManage, extraCanDelete }),
       });
       const result = await response.json();
       if (!response.ok) {
@@ -154,7 +166,9 @@ export default function EditUserPage() {
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">Editar usuario</h1>
             <p className="mt-1 text-sm text-zinc-500">
-              {user.lastSignInAt ? `Último ingreso: ${dateFormat.format(new Date(user.lastSignInAt))}` : "Todavía no ingresó a la plataforma"}
+              {!user.canLogin
+                ? "Sin acceso a la plataforma (solo para asignarle piezas)"
+                : user.lastSignInAt ? `Último ingreso: ${dateFormat.format(new Date(user.lastSignInAt))}` : "Todavía no ingresó a la plataforma"}
               {user.isSelf && " · Sos vos"}
             </p>
           </div>
@@ -166,9 +180,11 @@ export default function EditUserPage() {
               <input type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} className={inputClass} />
             </Field>
 
-            <Field label="Mail de acceso" required hint="Es el mail con el que la persona inicia sesión.">
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
-            </Field>
+            {canLogin && (
+              <Field label="Mail de acceso" required hint="Es el mail con el que la persona inicia sesión.">
+                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
+              </Field>
+            )}
 
             <div className="grid gap-6 md:grid-cols-2">
               <Field label="Especialidad habitual">
@@ -193,9 +209,25 @@ export default function EditUserPage() {
               </div>
             </Field>
 
-            <Field label="Contraseña nueva" hint="Dejala vacía para no cambiarla. Mínimo 8 caracteres. Pasásela a la persona por un medio privado.">
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" className={inputClass} />
-            </Field>
+            {canLogin && (
+              <Field
+                label={user.canLogin ? "Contraseña nueva" : "Contraseña inicial"}
+                required={!user.canLogin}
+                hint={user.canLogin
+                  ? "Dejala vacía para no cambiarla. Mínimo 8 caracteres. Pasásela a la persona por un medio privado."
+                  : "Mínimo 8 caracteres. Pasásela a la persona por un medio privado."}
+              >
+                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" className={inputClass} />
+              </Field>
+            )}
+
+            <PermissionsSection
+              roles={roles}
+              extraCanManage={extraCanManage}
+              extraCanDelete={extraCanDelete}
+              onManage={setExtraCanManage}
+              onDelete={setExtraCanDelete}
+            />
 
             <section className={`rounded-xl border p-5 ${status === "INACTIVE" ? "border-red-900/50 bg-red-950/20" : "border-white/10"}`}>
               <p className="text-sm font-medium text-zinc-200">Acceso a la plataforma</p>
@@ -211,6 +243,17 @@ export default function EditUserPage() {
                 </label>
               </div>
               {user.isSelf && <p className="mt-2 text-xs text-zinc-600">No podés darte de baja a vos mismo.</p>}
+              {status === "ACTIVE" && !user.isSelf && (
+                <label className="mt-4 flex cursor-pointer items-start gap-3 border-t border-white/10 pt-4">
+                  <input type="checkbox" className="mt-1" checked={canLogin} onChange={(e) => setCanLogin(e.target.checked)} />
+                  <span>
+                    <span className="block text-sm text-zinc-200">Puede entrar a la plataforma</span>
+                    <span className="mt-0.5 block text-xs text-zinc-500">
+                      Destildalo para freelance o externos: no entran, pero se les pueden asignar piezas.
+                    </span>
+                  </span>
+                </label>
+              )}
             </section>
 
             {errorMessage && (
@@ -233,6 +276,53 @@ export default function EditUserPage() {
         </form>
       </div>
     </main>
+  );
+}
+
+const MANAGE_ROLES = ["COORDINACION", "ADMINISTRACION", "RESPONSABLE_PROYECTO"];
+const DELETE_ROLES = ["COORDINACION", "ADMINISTRACION"];
+
+// Permisos extra: se suman a lo que ya da el rol. Si el rol ya lo da, la casilla queda tildada y bloqueada.
+function PermissionsSection({ roles, extraCanManage, extraCanDelete, onManage, onDelete }: {
+  roles: string[]; extraCanManage: boolean; extraCanDelete: boolean;
+  onManage: (value: boolean) => void; onDelete: (value: boolean) => void;
+}) {
+  const manageByRole = roles.some((role) => MANAGE_ROLES.includes(role));
+  const deleteByRole = roles.some((role) => DELETE_ROLES.includes(role));
+  const items = [
+    {
+      label: "Puede crear y editar",
+      hint: "Clientes, proyectos, solicitudes, trabajos, producciones y piezas.",
+      byRole: manageByRole, value: extraCanManage, onChange: onManage,
+    },
+    {
+      label: "Puede eliminar",
+      hint: "Registros sin contenido. Lo que tiene contenido nunca se borra.",
+      byRole: deleteByRole, value: extraCanDelete, onChange: onDelete,
+    },
+  ];
+  return (
+    <section className="rounded-xl border border-white/10 p-5">
+      <p className="text-sm font-medium text-zinc-200">Permisos</p>
+      <p className="mt-1 text-xs leading-5 text-zinc-500">
+        Coordinación, Administración y Responsable crean y editan; Coordinación y Administración además eliminan.
+        A otra persona se los podés dar acá sin cambiarle el rol.
+      </p>
+      <div className="mt-4 space-y-3">
+        {items.map((item) => (
+          <label key={item.label} className={`flex items-start gap-3 ${item.byRole ? "opacity-60" : "cursor-pointer"}`}>
+            <input type="checkbox" className="mt-1" disabled={item.byRole}
+              checked={item.byRole || item.value} onChange={(e) => item.onChange(e.target.checked)} />
+            <span>
+              <span className="block text-sm text-zinc-200">
+                {item.label}{item.byRole && <span className="ml-2 text-xs text-zinc-500">(ya lo tiene por su rol)</span>}
+              </span>
+              <span className="block text-xs text-zinc-500">{item.hint}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </section>
   );
 }
 

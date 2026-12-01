@@ -51,17 +51,19 @@ export default function NewUserPage() {
 
   const [roles, setRoles] = useState<string[]>([]);
 
+  // Freelance normalmente no entra: queda solo para asignarle piezas.
+  const [canLogin, setCanLogin] = useState(true);
+
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
   function toggleRole(role: string) {
-    setRoles((currentRoles) =>
-      currentRoles.includes(role)
-        ? currentRoles.filter(
-            (currentRole) => currentRole !== role
-          )
-        : [...currentRoles, role]
-    );
+    const next = roles.includes(role)
+      ? roles.filter((currentRole) => currentRole !== role)
+      : [...roles, role];
+    setRoles(next);
+    // Solo Freelance → por defecto sin acceso. Cualquier otro rol → con acceso.
+    setCanLogin(!(next.length === 1 && next[0] === "FREELANCE"));
   }
 
   async function handleSubmit(
@@ -76,12 +78,12 @@ export default function NewUserPage() {
       return;
     }
 
-    if (!email.trim()) {
+    if (canLogin && !email.trim()) {
       setErrorMessage("Ingresá un email.");
       return;
     }
 
-    if (password.length < 8) {
+    if (canLogin && password.length < 8) {
       setErrorMessage(
         "La contraseña debe tener al menos 8 caracteres."
       );
@@ -112,6 +114,7 @@ export default function NewUserPage() {
           usualSpecialty,
           availability,
           roles,
+          canLogin,
         }),
       });
 
@@ -217,6 +220,22 @@ export default function NewUserPage() {
 
             </div>
 
+            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-white/10 px-4 py-3">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={canLogin}
+                onChange={(e) => setCanLogin(e.target.checked)}
+              />
+              <span>
+                <span className="block text-sm font-medium text-zinc-200">Puede entrar a la plataforma</span>
+                <span className="mt-0.5 block text-xs text-zinc-500">
+                  Destildalo para freelance o externos: no entran, pero se les pueden asignar piezas y figuran en la Actividad.
+                </span>
+              </span>
+            </label>
+
+            {canLogin && (
             <div className="grid gap-6 md:grid-cols-2">
 
               <div>
@@ -273,6 +292,7 @@ export default function NewUserPage() {
               </div>
 
             </div>
+            )}
 
             <div className="grid gap-6 md:grid-cols-2">
 

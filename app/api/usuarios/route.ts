@@ -1,3 +1,4 @@
+import { randomBytes, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { createClient } from "@/utils/supabase/server";
@@ -83,7 +84,12 @@ export async function POST(request: Request) {
       usualSpecialty,
       availability,
       roles,
+      canLogin = true,
     } = body;
+
+    // Sin acceso (ej. freelance): solo existe para asignarle piezas. No necesita mail ni contraseña:
+    // se usa un mail interno que no recibe correos y la cuenta queda bloqueada para entrar.
+    const withAccess = canLogin !== false;
 
     if (!fullName?.trim()) {
       return NextResponse.json(
@@ -92,14 +98,14 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!email?.trim()) {
+    if (withAccess && !email?.trim()) {
       return NextResponse.json(
         { error: "El email es obligatorio." },
         { status: 400 }
       );
     }
 
-    if (!password || password.length < 8) {
+    if (withAccess && (!password || password.length < 8)) {
       return NextResponse.json(
         {
           error:
@@ -131,11 +137,17 @@ export async function POST(request: Request) {
     const {
       data: createdUserData,
       error: createUserError,
-    } = await admin.auth.admin.createUser({
-      email: email.trim().toLowerCase(),
-      password,
-      email_confirm: true,
-    });
+    } = await admin.auth.admin.createUser(
+      withAccess
+        ? { email: email.trim().toLowerCase(), password, email_confirm: true, app_metadata: { platform_access: true } }
+        : {
+            email: email?.trim() ? email.trim().toLowerCase() : `${randomUUID()}@sin-acceso.aeropro.com.ar`,
+            password: randomBytes(24).toString("base64url"),
+            email_confirm: true,
+            app_metadata: { platform_access: false },
+            ban_duration: "876000h",
+          }
+    );
 
     if (createUserError || !createdUserData.user) {
       return NextResponse.json(
@@ -172,7 +184,9 @@ export async function POST(request: Request) {
 
     await supabase.rpc("log_user_account_change", {
       p_user_id: newUserId,
-      p_description: `creó la cuenta de acceso (${email.trim().toLowerCase()})`,
+      p_description: withAccess
+        ? `creó la cuenta de acceso (${email.trim().toLowerCase()})`
+        : "lo dio de alta sin acceso a la plataforma",
     });
 
     return NextResponse.json({
