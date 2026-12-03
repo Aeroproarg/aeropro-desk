@@ -69,7 +69,7 @@ async function syncProduction(admin: ReturnType<typeof createAdminClient>, id: s
   const start = new Date(p.start_at);
   const end = p.end_at && new Date(p.end_at) > start ? new Date(p.end_at) : new Date(start.getTime() + 2 * 3600_000);
 
-  const googleId = await upsertCalendarEvent({
+  const saved = await upsertCalendarEvent({
     kind: "production",
     platformId: id,
     summary: `🎬 ${p.name}`,
@@ -85,18 +85,24 @@ async function syncProduction(admin: ReturnType<typeof createAdminClient>, id: s
       `\nVer en la plataforma: ${SITE_URL}/producciones/${id}`,
     ].filter(Boolean).join("\n"),
   });
-  await admin.from("productions").update({ google_event_id: googleId, google_synced_at: new Date().toISOString() }).eq("id", id);
+  await admin.from("productions").update({
+    google_event_id: saved.id, google_etag: saved.etag, google_synced_at: new Date().toISOString(),
+  }).eq("id", id);
 }
 
-async function syncEvent(admin: ReturnType<typeof createAdminClient>, id: string) {
+async function syncEvent(admin: ReturnType<typeof createAdminClient>, id: string, queuedGoogleId: string | null) {
   const { data: e } = await admin
     .from("events")
-    .select("id,title,event_type,status,start_at,end_at,location,description,projects:project_id ( name ),productions:production_id ( name ),event_participants ( external_name, external_company, profiles:user_id ( full_name ) )")
+    .select("id,title,event_type,status,start_at,end_at,location,description,google_event_id,projects:project_id ( name ),productions:production_id ( name ),event_participants ( external_name, external_company, profiles:user_id ( full_name ) )")
     .eq("id", id)
     .maybeSingle();
 
+  // Las reuniones creadas directo en Google conservan su propio código de evento.
+  const existingGoogleId = (e?.google_event_id as string | null | undefined) ?? queuedGoogleId;
+  const ownGoogleId = existingGoogleId && !existingGoogleId.startsWith("aevt") ? existingGoogleId : null;
+
   if (!e || e.status === "CANCELLED") {
-    await deleteCalendarEvent("event", id);
+    await deleteCalendarEvent("event", id, ownGoogleId);
     if (e) await admin.from("events").update({ google_event_id: null, google_synced_at: new Date().toISOString() }).eq("id", id);
     return;
   }
@@ -106,7 +112,7 @@ async function syncEvent(admin: ReturnType<typeof createAdminClient>, id: string
     [participant.external_name, participant.external_company].filter(Boolean).join(" · ")
   ).filter(Boolean);
 
-  const googleId = await upsertCalendarEvent({
+  const saved = await upsertCalendarEvent({
     kind: "event",
     platformId: id,
     summary: e.title,
@@ -123,9 +129,10 @@ async function syncEvent(admin: ReturnType<typeof createAdminClient>, id: string
       e.description ? `\n${e.description}` : null,
       `\nVer en la plataforma: ${SITE_URL}/calendario/eventos/${id}`,
     ].filter(Boolean).join("\n"),
-  });
+  }, ownGoogleId);
   await admin.from("events").update({
-    google_event_id: googleId,
+    google_event_id: saved.id,
+    google_etag: saved.etag,
     google_calendar_id: process.env.GOOGLE_CALENDAR_ID,
     google_synced_at: new Date().toISOString(),
   }).eq("id", id);
@@ -142,20 +149,21 @@ export async function POST(request: Request) {
   const admin = createAdminClient();
   const { data: pending, error } = await admin
     .from("calendar_sync_queue")
-    .select("id,entity_type,entity_id,attempts")
+    .select("id,entity_type,entity_id,attempts,google_event_id")
     .is("processed_at", null)
     .order("id", { ascending: true })
     .limit(200);
   if (error) return NextResponse.json({ error: "No se pudo leer la cola de sincronización." }, { status: 500 });
 
   // Varios pedidos del mismo registro se resuelven con una sola sincronización (con su estado actual).
-  type Group = { kind: "production" | "event"; id: string; rows: number[]; attempts: number };
+  type Group = { kind: "production" | "event"; id: string; rows: number[]; attempts: number; googleId: string | null };
   const groups = new Map<string, Group>();
   for (const row of (pending ?? []) as Row[]) {
     const key = `${row.entity_type}:${row.entity_id}`;
-    const group: Group = groups.get(key) ?? { kind: row.entity_type, id: String(row.entity_id), rows: [], attempts: 0 };
+    const group: Group = groups.get(key) ?? { kind: row.entity_type, id: String(row.entity_id), rows: [], attempts: 0, googleId: null };
     group.rows.push(Number(row.id));
     group.attempts = Math.max(group.attempts, Number(row.attempts) || 0);
+    group.googleId = row.google_event_id ?? group.googleId;
     groups.set(key, group);
   }
 
@@ -164,7 +172,7 @@ export async function POST(request: Request) {
   for (const group of [...groups.values()].slice(0, MAX_ENTITIES)) {
     try {
       if (group.kind === "production") await syncProduction(admin, group.id);
-      else await syncEvent(admin, group.id);
+      else await syncEvent(admin, group.id, group.googleId);
       await admin.from("calendar_sync_queue").update({ processed_at: new Date().toISOString(), last_error: null }).in("id", group.rows);
       processed += 1;
     } catch (err) {

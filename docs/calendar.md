@@ -12,5 +12,11 @@
 ## Variables en Netlify (nunca en el código)
 - `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_KEY` (la `private_key` del JSON), `GOOGLE_CALENDAR_ID`, `CALENDAR_SYNC_SECRET`.
 
-## Pendiente (fase 2)
-- Que los cambios hechos en Google vuelvan a la plataforma (doble vía).
+## Vuelta: Google → plataforma (migración 20261203_calendar_two_way.sql)
+- Google avisa cada cambio a `POST /api/calendar/google-webhook` (canal "watch" de 7 días, token = CALENDAR_SYNC_SECRET).
+- `POST /api/calendar/pull` (header x-calendar-sync-secret) lee los cambios con syncToken y renueva el canal. Lo llama pg_cron cada hora (job "aeropro-calendario-google").
+- Reglas: gana el último cambio (se compara la hora del cambio en Google con el último pedido de la plataforma en calendar_sync_queue);
+  producción borrada en Google se vuelve a crear; reunión borrada en Google se borra; evento nuevo hecho en Google entra como reunión
+  (si empieza desde ayer en adelante; los recurrentes no se importan). De Google se toman título, fecha/hora y lugar.
+- Lo que llega de Google no se vuelve a mandar (marca aeropro.from_google) y figura en Actividad como "Google Calendar".
+- Estado en la tabla calendar_google_state (sync_token, canal, última lectura, último error).

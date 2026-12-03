@@ -84,8 +84,9 @@ export type CalendarEvent = {
 };
 
 // Crea o actualiza el evento (también lo restaura si alguien lo había borrado en Google).
-export async function upsertCalendarEvent(event: CalendarEvent) {
-  const id = googleEventId(event.kind, event.platformId);
+// explicitId: código del evento en Google cuando no es el fijo (reuniones creadas directo en Google).
+export async function upsertCalendarEvent(event: CalendarEvent, explicitId?: string | null) {
+  const id = explicitId || googleEventId(event.kind, event.platformId);
   const body = {
     summary: event.summary,
     description: event.description,
@@ -96,23 +97,89 @@ export async function upsertCalendarEvent(event: CalendarEvent) {
     status: "confirmed",
     extendedProperties: { private: { aeroproKind: event.kind, aeroproId: event.platformId } },
   };
-  let response = await call("PATCH", `/events/${id}`, body);
+  let response = await call("PATCH", `/events/${encodeURIComponent(id)}`, body);
   if (response.status === 404) {
     response = await call("POST", "/events", { ...body, id });
     // Otra sincronización lo creó al mismo tiempo: se actualiza el que ya existe.
-    if (response.status === 409) response = await call("PATCH", `/events/${id}`, body);
+    if (response.status === 409) response = await call("PATCH", `/events/${encodeURIComponent(id)}`, body);
   }
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
     throw new Error(`Google Calendar respondió ${response.status}: ${detail.slice(0, 200)}`);
   }
-  return id;
+  const saved = (await response.json().catch(() => ({}))) as { etag?: string };
+  return { id, etag: saved.etag ?? null };
 }
 
-export async function deleteCalendarEvent(kind: "production" | "event", platformId: string) {
-  const response = await call("DELETE", `/events/${googleEventId(kind, platformId)}`);
+export async function deleteCalendarEvent(kind: "production" | "event", platformId: string, explicitId?: string | null) {
+  const id = explicitId || googleEventId(kind, platformId);
+  const response = await call("DELETE", `/events/${encodeURIComponent(id)}`);
   if (!response.ok && response.status !== 404 && response.status !== 410) {
     const detail = await response.text().catch(() => "");
     throw new Error(`Google Calendar respondió ${response.status} al borrar: ${detail.slice(0, 200)}`);
   }
+}
+
+// ---------- Vuelta: Google → plataforma ----------
+
+export type GoogleEvent = {
+  id: string;
+  status: "confirmed" | "tentative" | "cancelled";
+  etag: string;
+  updated: string;
+  summary?: string;
+  description?: string;
+  location?: string;
+  start?: { dateTime?: string; date?: string };
+  end?: { dateTime?: string; date?: string };
+  recurrence?: string[];
+  recurringEventId?: string;
+  extendedProperties?: { private?: Record<string, string> };
+};
+
+export class SyncTokenExpired extends Error {}
+
+// Cambios desde la última vez (con syncToken) o todo el calendario (sin syncToken).
+export async function listEventChanges(syncToken: string | null) {
+  const items: GoogleEvent[] = [];
+  let pageToken: string | undefined;
+  let nextSyncToken = "";
+  do {
+    const params = new URLSearchParams({ showDeleted: "true", maxResults: "250" });
+    if (syncToken) params.set("syncToken", syncToken);
+    if (pageToken) params.set("pageToken", pageToken);
+    const response = await call("GET", `/events?${params}`);
+    if (response.status === 410) throw new SyncTokenExpired("El token de sincronización venció.");
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      throw new Error(`Google Calendar respondió ${response.status} al leer cambios: ${detail.slice(0, 200)}`);
+    }
+    const page = (await response.json()) as { items?: GoogleEvent[]; nextPageToken?: string; nextSyncToken?: string };
+    items.push(...(page.items ?? []));
+    pageToken = page.nextPageToken;
+    if (page.nextSyncToken) nextSyncToken = page.nextSyncToken;
+  } while (pageToken);
+  return { items, nextSyncToken };
+}
+
+// Pide a Google que avise a la plataforma cada vez que cambia algo del calendario (dura hasta 7 días).
+export async function watchCalendar(channelId: string, address: string, token: string) {
+  const response = await call("POST", "/events/watch", {
+    id: channelId, type: "web_hook", address, token, params: { ttl: "604800" },
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error(`Google no aceptó el aviso de cambios (${response.status}): ${detail.slice(0, 200)}`);
+  }
+  const data = (await response.json()) as { resourceId: string; expiration?: string };
+  return { resourceId: data.resourceId, expiresAt: data.expiration ? new Date(Number(data.expiration)).toISOString() : null };
+}
+
+export async function stopChannel(channelId: string, resourceId: string) {
+  const token = await accessToken();
+  await fetch(`${API}/channels/stop`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ id: channelId, resourceId }),
+  }).catch(() => undefined);
 }
