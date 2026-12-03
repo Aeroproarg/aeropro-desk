@@ -1,3 +1,4 @@
+import { Can } from "@/app/permissions";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { displayTimeZone } from "@/utils/dates";
@@ -57,6 +58,7 @@ export function RelatedSection({
           </div>
         </div>
         {action && (
+          <Can do="manage">
           <Link
             href={action.href}
             className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[#20A4DD]/30 bg-[#20A4DD]/10 px-3 text-xs font-medium text-[#45B8E8] transition hover:bg-[#20A4DD]/20"
@@ -64,6 +66,7 @@ export function RelatedSection({
             <Plus size={14} />
             {action.label}
           </Link>
+          </Can>
         )}
       </div>
 

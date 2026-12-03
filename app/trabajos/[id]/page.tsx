@@ -1,3 +1,5 @@
+import Comments from "@/app/comments";
+import { Can } from "@/app/permissions";
 import { displayTimeZone } from "@/utils/dates";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -365,13 +367,13 @@ export default async function JobDetailPage({
 
             <DeleteRecord kind="job" id={job.id} name={job.name} status={job.status} redirectTo="/trabajos" />
 
-            <Link
+            <Can do="manage"><Link
               href={`/trabajos/${job.id}/editar`}
               className="flex h-10 items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-4 text-sm font-medium text-zinc-300 transition hover:border-white/20 hover:bg-white/[0.06] hover:text-white"
             >
               <Pencil size={16} />
               Editar Trabajo
-            </Link>
+            </Link></Can>
           </div>
         </div>
 
@@ -570,13 +572,13 @@ export default async function JobDetailPage({
 
             </div>
 
-            <Link
+            <Can do="manage"><Link
               href={`/trabajos/${job.id}/entregables/nuevo`}
               className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-[#20A4DD]/30 bg-[#20A4DD]/10 px-3 text-xs font-medium text-[#45B8E8] transition hover:bg-[#20A4DD]/20"
             >
               <Plus size={15} />
               Nuevo entregable
-            </Link>
+            </Link></Can>
 
           </div>
 
@@ -598,13 +600,13 @@ export default async function JobDetailPage({
                 Definí qué piezas debe entregar este Trabajo.
               </p>
 
-              <Link
+              <Can do="manage"><Link
                 href={`/trabajos/${job.id}/entregables/nuevo`}
                 className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#20A4DD] px-4 py-2.5 text-sm font-semibold text-black transition hover:brightness-110"
               >
                 <Plus size={16} />
                 Crear Entregable
-              </Link>
+              </Link></Can>
 
             </div>
 
@@ -1204,6 +1206,10 @@ export default async function JobDetailPage({
           </div>
 
         </section>
+
+        <div className="mt-6">
+          <Comments kind="job" id={job.id} />
+        </div>
 
       </div>
     </main>

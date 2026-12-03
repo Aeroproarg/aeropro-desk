@@ -110,6 +110,7 @@ export default async function UsersPage({
               Actividad
             </Link>
 
+            {canManage === true && (
             <Link
               href="/usuarios/nuevo"
               className="flex h-10 items-center justify-center gap-2 rounded-lg bg-[#20A4DD] px-4 text-sm font-semibold text-black transition hover:brightness-110"
@@ -117,6 +118,7 @@ export default async function UsersPage({
               <Plus size={17} />
               Nuevo usuario
             </Link>
+            )}
 
           </div>
         </div>

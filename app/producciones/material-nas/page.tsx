@@ -1,3 +1,4 @@
+import { Can } from "@/app/permissions";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -239,6 +240,7 @@ export default async function MaterialNasPage() {
                         {item.link_status ===
                         "UNLINKED" ? (
 
+                          <Can do="manage" fallback={<span className="text-xs text-zinc-600">Sin vincular</span>}>
                           <a
                             href={`/producciones/material-nas/${item.id}/vincular`}
                             className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-[#20A4DD]/30 bg-[#20A4DD]/10 px-3 text-xs font-medium text-[#45B8E8] transition hover:bg-[#20A4DD]/20"
@@ -246,6 +248,7 @@ export default async function MaterialNasPage() {
                             <Link2 size={14} />
                             Vincular a producción
                           </a>
+                          </Can>
 
                         ) : (
 

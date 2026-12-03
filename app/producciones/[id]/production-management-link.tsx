@@ -1,3 +1,4 @@
+import { Can } from "@/app/permissions";
 import Link from "next/link";
 import {
   ClipboardCheck,
@@ -37,6 +38,7 @@ export default function ProductionManagementLink({
         };
 
   return (
+    <Can do="manage">
     <Link
       href={href}
       className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-[#20A4DD]/30 bg-[#20A4DD]/10 px-3 text-xs font-medium text-[#45B8E8] transition hover:bg-[#20A4DD]/15"
@@ -45,5 +47,6 @@ export default function ProductionManagementLink({
 
       {config.label}
     </Link>
+    </Can>
   );
 }

@@ -1,3 +1,5 @@
+import Comments from "@/app/comments";
+import { Can } from "@/app/permissions";
 import { displayTimeZone } from "@/utils/dates";
 import Link from "next/link";
 import {
@@ -389,7 +391,7 @@ export default async function ProductionDetailPage({
 
             <DeleteRecord kind="production" id={production.id} name={production.name} status={production.status} redirectTo="/producciones" />
 
-            <Link
+            <Can do="manage"><Link
               href={`/producciones/${production.id}/editar`}
               className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-white/10 bg-[#0B0F12] px-4 text-sm text-zinc-300 transition hover:bg-white/5 hover:text-white"
             >
@@ -398,7 +400,7 @@ export default async function ProductionDetailPage({
               />
 
               Editar producción
-            </Link>
+            </Link></Can>
 
             <Link
               href={`/producciones/${production.id}/carpeta-nas`}
@@ -636,7 +638,7 @@ export default async function ProductionDetailPage({
               jobs.length
             }
             action={
-              <Link
+              <Can do="manage"><Link
                 href={`/producciones/${productionId}/trabajos`}
                 className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-[#20A4DD]/30 bg-[#20A4DD]/10 px-3 text-xs font-medium text-[#45B8E8] transition hover:bg-[#20A4DD]/15"
               >
@@ -645,7 +647,7 @@ export default async function ProductionDetailPage({
                 />
 
                 Vincular trabajos
-              </Link>
+              </Link></Can>
             }
           />
 
@@ -741,7 +743,7 @@ export default async function ProductionDetailPage({
               totalParticipants
             }
             action={
-              <Link
+              <Can do="manage"><Link
                 href={`/producciones/${productionId}/equipo`}
                 className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-[#20A4DD]/30 bg-[#20A4DD]/10 px-3 text-xs font-medium text-[#45B8E8] transition hover:bg-[#20A4DD]/15"
               >
@@ -750,7 +752,7 @@ export default async function ProductionDetailPage({
                 />
 
                 Gestionar equipo
-              </Link>
+              </Link></Can>
             }
           />
 
@@ -1192,6 +1194,10 @@ export default async function ProductionDetailPage({
           </div>
 
         </section>
+
+        <div className="mt-6">
+          <Comments kind="production" id={production.id} />
+        </div>
 
       </div>
 

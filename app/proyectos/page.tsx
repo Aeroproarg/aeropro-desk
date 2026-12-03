@@ -1,3 +1,4 @@
+import { Can } from "@/app/permissions";
 import { NoSearchResults, SearchBox, SearchSummary } from "@/app/search-box";
 import { matchesSearch, readSearchQuery } from "@/utils/search";
 import Link from "next/link";
@@ -89,13 +90,13 @@ export default async function ProjectsPage({
               label="Buscar proyecto por nombre, cliente, categoría o responsable"
             />
 
-            <Link
+            <Can do="manage"><Link
               href="/proyectos/nuevo"
               className="flex h-10 items-center justify-center gap-2 rounded-lg bg-[#20A4DD] px-4 text-sm font-semibold text-black transition hover:brightness-110"
             >
               <Plus size={17} />
               Nuevo proyecto
-            </Link>
+            </Link></Can>
           </div>
         </div>
 
@@ -135,13 +136,13 @@ export default async function ProjectsPage({
                   con su cliente, categoría, responsable y estado.
                 </p>
 
-                <Link
+                <Can do="manage"><Link
                   href="/proyectos/nuevo"
                   className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#20A4DD] px-4 py-2.5 text-sm font-semibold text-black transition hover:brightness-110"
                 >
                   <Plus size={16} />
                   Crear primer proyecto
-                </Link>
+                </Link></Can>
               </div>
             ) : (
               <div>

@@ -1,3 +1,4 @@
+import { Can } from "@/app/permissions";
 import { displayTimeZone } from "@/utils/dates";
 import Form from "next/form";
 import Link from "next/link";
@@ -139,13 +140,13 @@ export default async function RequestsPage({
               )}
             </Form>
 
-            <Link
+            <Can do="manage"><Link
               href="/solicitudes/nueva"
               className="flex h-10 items-center justify-center gap-2 rounded-lg bg-[#20A4DD] px-4 text-sm font-semibold text-black transition hover:brightness-110"
             >
               <Plus size={17} />
               Nueva solicitud
-            </Link>
+            </Link></Can>
           </div>
         </div>
 
@@ -201,13 +202,13 @@ export default async function RequestsPage({
                   su cliente, proyecto, responsable, canal y estado.
                 </p>
 
-                <Link
+                <Can do="manage"><Link
                   href="/solicitudes/nueva"
                   className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#20A4DD] px-4 py-2.5 text-sm font-semibold text-black transition hover:brightness-110"
                 >
                   <Plus size={16} />
                   Crear primera solicitud
-                </Link>
+                </Link></Can>
               </div>
             ) : (
               <div>

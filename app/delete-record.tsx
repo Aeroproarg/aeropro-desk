@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Trash2, X } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
+import { usePermissions } from "@/app/permissions";
 
 // Botón "Eliminar" para fichas y pantallas de edición.
 // La base decide (record_delete_check / delete_record): si el registro tiene contenido no se borra
@@ -40,6 +41,7 @@ export default function DeleteRecord({
   compact?: boolean;
 }) {
   const router = useRouter();
+  const permissions = usePermissions();
   const config = CONFIG[kind];
   const [open, setOpen] = useState(false);
   const [check, setCheck] = useState<Check | null>(null);
@@ -86,6 +88,9 @@ export default function DeleteRecord({
   }
 
   const alreadyCancelled = status === config.cancelStatus;
+
+  // Solo lo ve quien puede eliminar.
+  if (!permissions?.remove) return null;
 
   return (
     <>

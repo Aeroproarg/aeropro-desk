@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/app/permissions";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -122,7 +123,7 @@ export default function NasFolderPage() {
               <span><span className="block">{eq.item_name}</span><span className={`text-sm ${person ? "text-zinc-400" : "text-amber-300"}`}>{person?.full_name ?? "Falta asignar quién lo usa"}</span></span>
             </label>;
           })}</div>
-          <Link className="mt-3 inline-block text-sm text-cyan-400" href={`/producciones/${id}/equipamiento`}>Revisar equipamiento y operadores →</Link>
+          <Can do="manage"><Link className="mt-3 inline-block text-sm text-cyan-400" href={`/producciones/${id}/equipamiento`}>Revisar equipamiento y operadores →</Link></Can>
         </section>
         <button type="button" className={button} disabled={busy || selected.length === 0} onClick={() => prepare(false)}>{busy ? "Procesando…" : "Ver vista previa"}</button>
         {preview && <section className="space-y-4 rounded-xl border border-cyan-900 p-5">

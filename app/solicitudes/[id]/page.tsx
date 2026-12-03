@@ -1,3 +1,4 @@
+import { Can } from "@/app/permissions";
 import { displayTimeZone } from "@/utils/dates";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -167,24 +168,24 @@ export default async function RequestDetailPage({
 
           <div className="flex flex-wrap gap-3">
             {request.status === "CONFIRMED" && (
-              <Link
+              <Can do="manage"><Link
                 href={`/solicitudes/${request.id}/generar-trabajos`}
                 className="flex h-10 items-center justify-center gap-2 rounded-lg bg-[#20A4DD] px-4 text-sm font-semibold text-black transition hover:brightness-110"
               >
                 <Plus size={16} />
                 Generar Trabajos
-              </Link>
+              </Link></Can>
             )}
 
             <DeleteRecord kind="request" id={request.id} name={request.title} status={request.status} redirectTo="/solicitudes" />
 
-            <Link
+            <Can do="manage"><Link
               href={`/solicitudes/${request.id}/editar`}
               className="flex h-10 items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-4 text-sm font-medium text-zinc-300 transition hover:border-white/20 hover:bg-white/[0.06] hover:text-white"
             >
               <Pencil size={16} />
               Editar solicitud
-            </Link>
+            </Link></Can>
           </div>
         </div>
 
@@ -443,13 +444,13 @@ export default async function RequestDetailPage({
             </div>
 
             {request.status === "CONFIRMED" && (
-              <Link
+              <Can do="manage"><Link
                 href={`/solicitudes/${request.id}/generar-trabajos`}
                 className="inline-flex h-9 items-center gap-2 rounded-lg border border-white/10 px-3 text-xs text-zinc-300 transition hover:bg-white/5 hover:text-white"
               >
                 <Plus size={15} />
                 Agregar Trabajo
-              </Link>
+              </Link></Can>
             )}
           </div>
 

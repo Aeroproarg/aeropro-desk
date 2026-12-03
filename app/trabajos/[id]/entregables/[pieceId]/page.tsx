@@ -1,3 +1,5 @@
+import Comments from "@/app/comments";
+import { Can } from "@/app/permissions";
 import { displayTimeZone } from "@/utils/dates";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -391,13 +393,13 @@ export default async function DeliverableDetailPage({
 
             <div className="flex flex-wrap gap-3">
             <DeleteRecord kind="piece" id={piece.id} name={piece.name} status={piece.status} redirectTo={`/trabajos/${jobId}`} />
-            <Link
+            <Can do="manage"><Link
               href={`/trabajos/${jobId}/entregables/${pieceId}/editar`}
               className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-white/10 bg-[#0B0F12] px-4 text-sm text-zinc-300 transition hover:bg-white/5 hover:text-white"
             >
               <Pencil size={15} />
               Editar pieza
-            </Link>
+            </Link></Can>
             </div>
 
           </div>
@@ -1012,6 +1014,10 @@ export default async function DeliverableDetailPage({
 
           </section>
         )}
+
+        <div className="mt-6">
+          <Comments kind="deliverable" id={piece.id} />
+        </div>
 
       </div>
     </main>

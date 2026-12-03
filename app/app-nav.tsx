@@ -7,6 +7,7 @@ import { Menu, Search } from "lucide-react";
 import LogoutButton from "./logout-button";
 import Avatar from "./avatar";
 import Logo from "./logo";
+import NotificationsBell from "./notifications-bell";
 
 // Barra fija común a toda la plataforma: el logo y "Inicio" llevan siempre al Dashboard.
 
@@ -69,6 +70,7 @@ export default function AppNav({
           >
             <Search size={18} />
           </Link>
+          <NotificationsBell />
           <Link
             href="/perfil"
             title="Mi perfil"

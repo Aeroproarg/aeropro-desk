@@ -76,6 +76,8 @@ export default function MyProfilePage() {
   const [error, setError] = useState("");
 
   const [theme, setTheme] = useState("dark");
+  const [emailDigest, setEmailDigest] = useState(true);
+  const [digestError, setDigestError] = useState("");
   const [themeError, setThemeError] = useState("");
 
   const [password, setPassword] = useState("");
@@ -94,7 +96,7 @@ export default function MyProfilePage() {
       }
       const { data, error } = await supabase
         .from("profiles")
-        .select("id,full_name,display_username,usual_specialty,availability,avatar_url,theme,user_roles ( roles ( name ) )")
+        .select("id,full_name,display_username,usual_specialty,availability,avatar_url,theme,email_digest,user_roles ( roles ( name ) )")
         .eq("id", user.id)
         .single();
       if (cancelled) return;
@@ -111,6 +113,7 @@ export default function MyProfilePage() {
       setSpecialty(data.usual_specialty ?? "");
       setAvailability(data.availability ?? "AVAILABLE");
       setTheme(data.theme ?? "dark");
+      setEmailDigest(data.email_digest !== false);
     }
     void load();
     return () => { cancelled = true; };
@@ -207,6 +210,16 @@ export default function MyProfilePage() {
       return;
     }
     router.refresh();
+  }
+
+  async function changeDigest(next: boolean) {
+    setEmailDigest(next);
+    setDigestError("");
+    const { error } = await supabase.rpc("set_my_email_digest", { p_enabled: next });
+    if (error) {
+      setEmailDigest(!next);
+      setDigestError("No se pudo guardar. Intentá de nuevo.");
+    }
   }
 
   async function handlePassword(e: React.FormEvent<HTMLFormElement>) {
@@ -382,6 +395,21 @@ export default function MyProfilePage() {
             ))}
             {themeError && <p role="alert" className="text-sm text-red-300 sm:col-span-3">{themeError}</p>}
           </div>
+        </section>
+
+        <section className="mt-6 overflow-hidden rounded-xl border border-white/10 bg-[#0B0F12]">
+          <div className="border-b border-white/10 px-6 py-4">
+            <h2 className="text-sm font-semibold">Avisos por mail</h2>
+            <p className="mt-1 text-xs text-zinc-600">Los avisos siempre aparecen en la campanita. Además podés recibir un resumen.</p>
+          </div>
+          <label className="flex cursor-pointer items-start gap-3 p-6">
+            <input type="checkbox" className="mt-1" checked={emailDigest} onChange={(e) => changeDigest(e.target.checked)} />
+            <span>
+              <span className="block text-sm text-zinc-200">Recibir un resumen diario por mail</span>
+              <span className="block text-xs text-zinc-500">Llega a la mañana, solo si hay avisos que todavía no leíste.</span>
+            </span>
+          </label>
+          {digestError && <p role="alert" className="px-6 pb-4 text-sm text-red-300">{digestError}</p>}
         </section>
 
         <form onSubmit={handlePassword} className="mt-6 overflow-hidden rounded-xl border border-white/10 bg-[#0B0F12]">

@@ -1,3 +1,4 @@
+import { Can } from "@/app/permissions";
 import { SearchBox, SearchSummary } from "@/app/search-box";
 import { matchesSearch, readSearchQuery } from "@/utils/search";
 import { displayTimeZone } from "@/utils/dates";
@@ -1275,6 +1276,7 @@ function AssignmentTable({
 
               </div>
 
+              <Can do="manage" fallback={<p className="text-xs text-zinc-600">La asigna Coordinación.</p>}>
               <AssignEditorForm
                 initialEditorId={piece.editor_user_id}
                 pieceId={
@@ -1284,6 +1286,7 @@ function AssignmentTable({
                   profiles
                 }
               />
+              </Can>
 
             </div>
           );

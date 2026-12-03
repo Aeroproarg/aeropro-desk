@@ -1,3 +1,4 @@
+import { Can } from "@/app/permissions";
 import Link from "next/link";
 import { createClient } from "@/utils/supabase/server";
 import {
@@ -58,7 +59,7 @@ async function EditingJobs({ productionId }: { productionId: string }) {
 
   if (jobs.length === 0) return <div className="mt-4 rounded-lg border border-amber-400/30 bg-amber-400/5 p-3 text-sm">
     <p className="text-amber-200">Esta producción no está vinculada a ningún trabajo, así que no va a habilitar piezas en Edición.</p>
-    <Link className="mt-1 inline-block text-cyan-400" href={`/producciones/${productionId}/trabajos`}>Vincular trabajos →</Link>
+    <Can do="manage"><Link className="mt-1 inline-block text-cyan-400" href={`/producciones/${productionId}/trabajos`}>Vincular trabajos →</Link></Can>
   </div>;
 
   const jobIds = jobs.map(job => job.id);

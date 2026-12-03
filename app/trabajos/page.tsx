@@ -1,3 +1,4 @@
+import { Can } from "@/app/permissions";
 import { NoSearchResults, SearchBox, SearchSummary } from "@/app/search-box";
 import { matchesSearch, readSearchQuery } from "@/utils/search";
 import { displayTimeZone } from "@/utils/dates";
@@ -118,13 +119,13 @@ export default async function JobsPage({
               label="Buscar trabajo por nombre, cliente, proyecto, categoría o responsable"
             />
 
-            <Link
+            <Can do="manage"><Link
               href="/trabajos/nuevo"
               className="flex h-10 items-center justify-center gap-2 rounded-lg bg-[#20A4DD] px-4 text-sm font-semibold text-black transition hover:brightness-110"
             >
               <Plus size={17} />
               Nuevo Trabajo
-            </Link>
+            </Link></Can>
           </div>
         </div>
 
@@ -166,13 +167,13 @@ export default async function JobsPage({
                   Solicitud aparecerán acá.
                 </p>
 
-                <Link
+                <Can do="manage"><Link
                   href="/trabajos/nuevo"
                   className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#20A4DD] px-4 py-2.5 text-sm font-semibold text-black transition hover:brightness-110"
                 >
                   <Plus size={16} />
                   Crear primer Trabajo
-                </Link>
+                </Link></Can>
               </div>
             ) : (
               <div>

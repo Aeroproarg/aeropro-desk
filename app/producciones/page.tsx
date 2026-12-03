@@ -1,3 +1,4 @@
+import { Can } from "@/app/permissions";
 import { displayTimeZone } from "@/utils/dates";
 import Form from "next/form";
 import Link from "next/link";
@@ -632,7 +633,7 @@ export default async function ProductionsPage({
               </Link>
             )}
 
-            <Link
+            <Can do="manage"><Link
               href="/producciones/nueva"
               className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#20A4DD] px-4 text-sm font-semibold text-black transition hover:brightness-110"
             >
@@ -641,7 +642,7 @@ export default async function ProductionsPage({
               />
 
               Nueva producción
-            </Link>
+            </Link></Can>
 
           </div>
 

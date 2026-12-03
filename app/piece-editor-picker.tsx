@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, UserRoundPlus } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
+import { usePermissions } from "@/app/permissions";
 import { fromLocalInput, toLocalInput } from "@/app/calendario/calendar-utils";
 import type { EditorOption } from "@/utils/editors";
 
@@ -39,6 +40,7 @@ export default function PieceEditorPicker({
   compact?: boolean;
 }) {
   const router = useRouter();
+  const permissions = usePermissions();
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState(editorId ?? "");
   const [firstCut, setFirstCut] = useState(toLocalInput(targetFirstCutAt));
@@ -46,7 +48,7 @@ export default function PieceEditorPicker({
   const [error, setError] = useState("");
 
   const currentName = editorName ?? editors.find((e) => e.id === editorId)?.name ?? null;
-  const editable = PRE_EDIT.includes(status);
+  const editable = PRE_EDIT.includes(status) && permissions?.manage === true;
 
   async function save() {
     setError("");
@@ -85,7 +87,7 @@ export default function PieceEditorPicker({
             {currentName ? "Cambiar" : "Asignar editor"}
           </button>
         ) : (
-          !compact && <span className="text-xs text-zinc-600">En edición: se cambia desde Edición o “Editar pieza”.</span>
+          !compact && PRE_EDIT.includes(status) === false && <span className="text-xs text-zinc-600">En edición: se cambia desde Edición o “Editar pieza”.</span>
         )}
       </div>
     );
